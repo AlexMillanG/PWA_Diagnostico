@@ -2,54 +2,146 @@
 <html lang="es">
 <head>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lista de Pokémon</title>
 </head>
 <body>
-    <div class="justify-content-center">
-
+    <div class="container my-5">
         <ul class="list-group" id="list">
-            <!-- Aquí se insertarán los Pokémon -->
         </ul>
         
-        <nav aria-label="Page navigation example">
-          <ul class="pagination justify-content-center">
-            <li class="page-item disabled">
-                <a class="page-link">Previous</a>
-            </li>
-            <li class="page-item"><a class="page-link" href="#">1</a></li>
-            <li class="page-item"><a class="page-link" href="#">2</a></li>
-            <li class="page-item"><a class="page-link" href="#">3</a></li>
-            <li class="page-item">
-            <a class="page-link" href="#">Next</a>
-            </li>
-        </ul>
-    </nav>
+        <nav aria-label="Paginación Pokémon" class="mt-4">
+            <ul class="pagination justify-content-center" id="pagination">
+                <li class="page-item disabled" id="prev-page">
+                    <a class="page-link" href="#" tabindex="-1">Previous</a>
+                </li>
+                <li class="page-item" id="next-page">
+                    <a class="page-link" href="#">Next</a>
+                </li>
+            </ul>
+        </nav>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script>
-        const consumo = async () => {
-            const data = await fetch('https://pokeapi.co/api/v2/pokemon/');
-            const parsed = await data.json();
+        const list = document.getElementById('list');
+        const pagination = document.getElementById('pagination');
+        const prevPageBtn = document.getElementById('prev-page');
+        const nextPageBtn = document.getElementById('next-page');
 
-                const list = document.getElementById('list');
+        const limit = 20;
+        let currentPage = 1;
+        let totalPokemons = 0;
+        let totalPages = 0;
+
+        async function loadPokemons(page = 1) {
+            const offset = (page - 1) * limit;
+            const url = `https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`;
+            const response = await fetch(url);
+            const data = await response.json();
+
+            totalPokemons = data.count;
+            totalPages = Math.ceil(totalPokemons / limit);
+
+            renderList(data.results);
+            renderPagination();
+        }
+
+        function renderList(pokemons) {
             list.innerHTML = '';
 
-            parsed.results.forEach(element => {
+            pokemons.forEach(pokemon => {
                 const li = document.createElement('li');
-                li.className = 'list-group-item';
+                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+
                 const a = document.createElement('a');
-                a.href = element.url;
-                a.textContent = element.name;
+
+                const id = pokemon.url.length
+
+                console.log('longitud de la url ',id );
+                
+
+                a.href = pokemon.url;
+                a.textContent = capitalizeFirstLetter(pokemon.name);
+                a.target = "_blank"; 
+                
                 li.appendChild(a);
                 list.appendChild(li);
             });
-
-            console.log(parsed.results);
         }
-        consumo();
+
+        function renderPagination() {
+            [...pagination.querySelectorAll('li.page-item')].forEach(item => {
+                if (item !== prevPageBtn && item !== nextPageBtn) {
+                    pagination.removeChild(item);
+                }
+            });
+
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = startPage + maxVisiblePages - 1;
+            if (endPage > totalPages) {
+                endPage = totalPages;
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const li = document.createElement('li');
+                li.className = 'page-item' + (i === currentPage ? ' active' : '');
+                const a = document.createElement('a');
+                
+                const id = 
+
+                a.className = 'page-link';
+                a.href = '#';
+                a.textContent = i;
+                a.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (i !== currentPage) {
+                        currentPage = i;
+                        loadPokemons(currentPage);
+                    }
+                });
+                li.appendChild(a);
+
+                pagination.insertBefore(li, nextPageBtn);
+            }
+
+            if (currentPage === 1) {
+                prevPageBtn.classList.add('disabled');
+            } else {
+                prevPageBtn.classList.remove('disabled');
+            }
+
+            if (currentPage === totalPages) {
+                nextPageBtn.classList.add('disabled');
+            } else {
+                nextPageBtn.classList.remove('disabled');
+            }
+        }
+
+        function capitalizeFirstLetter(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+
+        prevPageBtn.querySelector('a').addEventListener('click', (e) => {
+            e.preventDefault();
+            if (currentPage > 1) {
+                currentPage--;
+                loadPokemons(currentPage);
+            }
+        });
+
+        nextPageBtn.querySelector('a').addEventListener('click', (e) => {
+            e.preventDefault();
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadPokemons(currentPage);
+            }
+        });
+
+        loadPokemons(currentPage);
     </script>
 </body>
 </html>
